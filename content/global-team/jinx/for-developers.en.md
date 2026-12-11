@@ -2,6 +2,13 @@
 title: "For developers"
 menuTitle: "For developers"
 weight: 60
+aliases:
+  - /organization/tech/github-pat/
+  - /organizers/tech/github-pat/
+  - /organization/tech/github-admin-token/
+  - /organizers/tech/github-admin-token/
+  - /organization/tech/ssh-deploy-keys/
+  - /organizers/tech/ssh-deploy-keys/
 ---
 
 <img src="/img/jinx/coding.svg" alt="Jinx the witch's cat, at a laptop" width="140" align="right" style="margin: 0 0 1rem 1.5rem;">
@@ -76,17 +83,36 @@ A single bot identity is easier to audit and rotate than several.
 
 ### Org-level GitHub secrets
 
-All Jinx secrets are stored at the **org level** and available to every repo:
+Only the app credentials are org-wide.
+Everything else lives on the repo that uses it, so a leak is scoped to one repo rather than the whole org.
 
-| Secret                  | What it is                                                          |
-| ----------------------- | ------------------------------------------------------------------- |
-| `JINX_APP_ID`           | The GitHub App's client ID (passed to `create-github-app-token` v3) |
-| `JINX_PRIVATE_KEY`      | The app's PEM private key                                           |
-| `SLACK_ORGANISER_TOKEN` | Slack bot token (`xoxb-...`) for the organisers workspace           |
-| `SLACK_COMMUNITY_TOKEN` | Slack bot token for the community workspace                         |
-| `AIRTABLE_API_KEY`      | PAT for Airtable reads (chapter directory, invites, events)         |
-| `SLACK_INVITE_LINK`     | Shared invite URL used when emailing new chapter members            |
-| `CLOUDFLARE_API_TOKEN`  | For auto-deploying the Cloudflare Worker and running the indexer    |
+| Secret                  | Visibility         | What it is                                                           |
+| ----------------------- | ------------------ | -------------------------------------------------------------------- |
+| `JINX_APP_ID`           | All repos          | The GitHub App's client ID (passed to `create-github-app-token` v3) |
+| `JINX_PRIVATE_KEY`      | All repos          | The app's PEM private key                                            |
+| `SLACK_ORGANISER_TOKEN` | Selected repos     | Slack bot token (`xoxb-...`) for the organisers workspace            |
+| `JINX_APP_SECRET`       | All repos          | The app's client secret. Referenced by no workflow -- see below      |
+
+{{% notice warning %}}
+`JINX_APP_SECRET` is not read by any workflow or by the Worker.
+It is a leftover from the app's initial setup and should be deleted from the org secrets once someone confirms nothing outside this org reads it.
+{{% /notice %}}
+
+### Repo-level secrets
+
+These are often assumed to be org-wide, but are not.
+If you add a workflow in a new repo that needs one of them, copy the secret to that repo rather than promoting it to the org.
+
+| Secret                  | Lives on                                       | What it is                                                       |
+| ----------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| `AIRTABLE_API_KEY`      | `jinx`, `directory`, `rladies.github.io`       | PAT for Airtable reads (chapter directory, invites, events)      |
+| `CLOUDFLARE_API_TOKEN`  | `jinx`                                         | For auto-deploying the Cloudflare Worker and running the indexer |
+| `SLACK_COMMUNITY_TOKEN` | `jinx`                                         | Slack bot token for the community workspace                      |
+| `NETLIFY_AUTH_TOKEN`    | `rladies.github.io`                            | Deploys website preview builds to Netlify                        |
+| `NETLIFY_SITE_ID`       | `rladies.github.io`                            | Identifies the preview site                                      |
+
+Airtable and Netlify cannot authenticate as a GitHub App, which is why these remain long-lived tokens.
+Every credential that *can* be a Jinx token already is -- see the [build architecture]({{% relref "/organizers/tech/build-architecture" %}}) page for the website pipeline.
 
 ### Cloudflare Worker secrets
 
