@@ -192,8 +192,11 @@ To verify the records are correct from the outside, point a public inspector at 
 For the Workspace-side DKIM key status, go to admin.google.com → **Apps → Google Workspace → Gmail → Authenticate email** and confirm the status reads _Authenticating email_ rather than _Not authenticating email_ or _Generating DKIM key_.
 Both views should show green; if either is broken, mail starts landing in spam silently and nobody on the sending side gets an error.
 
-TODO: maintainer to verify the current state of SPF, DKIM, and DMARC for `rladies.org` and document the actual record values.
-A DMARC report aggregator (the free tier of a service like Postmark or dmarcian) is worth setting up so the maintainer sees the bounce/spam reports rather than relying on individuals to flag missing mail.
+DMARC is currently in monitoring mode (`p=none`), with aggregate reports sent to both `dmarc@rladies.org` and Postmark's free [DMARC digest service](https://dmarc.postmarkapp.com/).
+Nobody reads the raw XML reports; Postmark emails a human-readable weekly summary to `dmarc@rladies.org` every Monday, listing which senders passed and failed.
+The Postmark record's private token is in the 1Password **Website** vault under "Postmark DMARC digest (rladies.org)".
+
+Once a few weeks of digests show only legitimate senders passing, tighten the policy at Cloudflare from `p=none` to `p=quarantine`, then `p=reject`.
 
 ## Recovery drill
 
